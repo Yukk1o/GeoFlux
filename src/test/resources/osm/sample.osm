@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="GeoFlux synthetic example">
+  <node id="101" lat="23.1000" lon="113.3000"/>
+  <node id="102" lat="23.1000" lon="113.3020">
+    <tag k="highway" v="traffic_signals"/>
+  </node>
+  <node id="103" lat="23.1010" lon="113.3020"/>
+  <node id="104" lat="23.1000" lon="113.3030"/>
+  <node id="105" lat="23.1000" lon="113.3010"/>
+
+  <way id="201">
+    <nd ref="101"/>
+    <nd ref="105"/>
+    <nd ref="102"/>
+    <tag k="highway" v="residential"/>
+    <tag k="name" v="青禾路"/>
+    <tag k="oneway" v="yes"/>
+  </way>
+  <way id="202">
+    <nd ref="102"/>
+    <nd ref="103"/>
+    <tag k="highway" v="residential"/>
+  </way>
+  <way id="203">
+    <nd ref="102"/>
+    <nd ref="104"/>
+    <tag k="highway" v="residential"/>
+  </way>
+
+  <relation id="301">
+      <member type="way" ref="201" role="from"/>
+      <member type="node" ref="102" role="via"/>
+      <member type="way" ref="202" role="to"/>
+      <tag k="type" v="restriction"/>
+      <tag k="restriction" v="no_left_turn"/>
+  </relation>
+
+  <relation id="302">
+      <member type="way" ref="203" role="from"/>
+      <member type="node" ref="102" role="via"/>
+      <member type="way" ref="202" role="to"/>
+      <tag k="type" v="restriction"/>
+      <tag k="restriction" v="no_right_turn"/>
+  </relation>
+</osm>

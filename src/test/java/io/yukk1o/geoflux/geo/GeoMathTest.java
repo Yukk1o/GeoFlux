@@ -308,6 +308,63 @@ class GeoMathTest {
     }
 
     @Nested
+    @DisplayName("最终方位角")
+    class FinalBearing {
+
+        @ParameterizedTest
+        @DisplayName("沿经线或赤道到达终点时应保持行驶方向")
+        @CsvSource(textBlock = """
+                # lat1,   lon1, lat2,   lon2, degrees
+                   -20,     30,   10,     30,       0
+                    10,     30,  -20,     30,     180
+                     0,  179.9,    0, -179.9,      90
+                     0, -179.9,    0,  179.9,     270
+                """)
+        void shouldPreserveDirectionAlongMeridianOrEquator(
+                double lat1, double lon1, double lat2, double lon2, double degrees) {
+            GeoPoint from = new GeoPoint(lat1, lon1);
+            GeoPoint to = new GeoPoint(lat2, lon2);
+
+            assertEquals(degrees, GeoMath.finalBearing(from, to), TOLERANCE_DEGREES);
+        }
+
+        @ParameterizedTest
+        @DisplayName("沿同纬度两点间的大圆短弧行驶时应分别计算出发和到达方向")
+        @CsvSource(textBlock = """
+                # lat, lon2,       initial,         arrival
+                   30,   90,  63.434948823,   116.565051177
+                   30,  -90, 296.565051177,   243.434948823
+                  -30,   90, 116.565051177,    63.434948823
+                  -30,  -90, 243.434948823,   296.565051177
+                """)
+        void shouldFollowTangentAtDestination(
+                double lat, double lon2, double initial, double arrival) {
+            GeoPoint from = new GeoPoint(lat, 0);
+            GeoPoint to = new GeoPoint(lat, lon2);
+
+            assertAll(
+                    () -> assertEquals(initial, GeoMath.bearing(from, to), TOLERANCE_DEGREES),
+                    () -> assertEquals(arrival, GeoMath.finalBearing(from, to), TOLERANCE_DEGREES)
+            );
+        }
+
+        @ParameterizedTest
+        @DisplayName("重合点和对跖点无法确定唯一的最终方位角")
+        @CsvSource(textBlock = """
+                # lat1, lon1, lat2, lon2
+                    30,   60,   30,   60
+                    30,  180,   30, -180
+                    30,   60,  -30, -120
+                """)
+        void shouldRejectUndefinedFinalBearing(double lat1, double lon1, double lat2, double lon2) {
+            GeoPoint from = new GeoPoint(lat1, lon1);
+            GeoPoint to = new GeoPoint(lat2, lon2);
+
+            assertThrows(IllegalArgumentException.class, () -> GeoMath.finalBearing(from, to));
+        }
+    }
+
+    @Nested
     @DisplayName("转向角")
     class TurnAngle {
 
@@ -352,6 +409,20 @@ class GeoMathTest {
 
             // 出发时朝向 63.435°，到达时朝向 116.565°，随后转向正南
             assertEquals(63.434948823, GeoMath.turnAngle(from, via, to), TOLERANCE_DEGREES);
+        }
+
+        @Test
+        @DisplayName("经过北极后沿同一条大圆继续向南应判为直行")
+        void shouldContinueStraightAfterCrossingNorthPole() {
+            GeoPoint from = new GeoPoint(80, 0);
+            GeoPoint via = new GeoPoint(80, 180);
+            GeoPoint to = new GeoPoint(70, 180);
+
+            assertAll(
+                    () -> assertEquals(0, GeoMath.bearing(from, via), TOLERANCE_DEGREES),
+                    () -> assertEquals(180, GeoMath.finalBearing(from, via), TOLERANCE_DEGREES),
+                    () -> assertEquals(0, GeoMath.turnAngle(from, via, to), TOLERANCE_DEGREES)
+            );
         }
 
         @ParameterizedTest

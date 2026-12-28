@@ -115,8 +115,8 @@ public final class GeoMath {
     /**
      * 计算从起点指向终点的初始方位角
      *
-     * <p>基于球面模型，计算大圆航线在起点处的切线方向
-     * 与正北方向之间的顺时针夹角</p>
+     * <p>即两点之间的大圆短弧在起点处，沿行驶方向的
+     * 切线与当地正北方向之间的顺时针夹角</p>
      *
      * @param from 起点
      * @param to   终点
@@ -148,6 +148,19 @@ public final class GeoMath {
     }
 
     /**
+     * 计算从起点到达终点时的最终方位角
+     *
+     * @param from 起点
+     * @param to   终点
+     * @return 最终方位角，范围为 [0, 360)
+     * @throws IllegalArgumentException 两点重合或互为对跖点时抛出
+     */
+    public static double finalBearing(GeoPoint from, GeoPoint to) {
+        // 在终点回望起点，将方向反转 180° 得到沿原路径到达时的切线方向
+        return (bearing(to, from) + 180) % 360;
+    }
+
+    /**
      * 计算两段路径之间的转向角
      *
      * @param from 起点
@@ -157,8 +170,7 @@ public final class GeoMath {
      * @throws IllegalArgumentException 任一路段的两端重合或互为对跖点时抛出
      */
     public static double turnAngle(GeoPoint from, GeoPoint via, GeoPoint to) {
-        // 从转向点回望起点，反向 180° 得到到达转向点时的行驶方向
-        double incoming = (bearing(via, from) + 180) % 360;
+        double incoming = finalBearing(from, via);
         double outgoing = bearing(via, to);
 
         // 取较小的有符号转角，掉头统一返回 -180°
